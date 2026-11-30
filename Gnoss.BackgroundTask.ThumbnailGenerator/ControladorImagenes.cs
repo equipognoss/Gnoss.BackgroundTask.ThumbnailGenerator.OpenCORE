@@ -1,4 +1,4 @@
-using BeetleX.Buffers;
+Ôªøusing BeetleX.Buffers;
 using Es.Riam.Gnoss.AD.EntityModel;
 using Es.Riam.Gnoss.Elementos.Suscripcion;
 using Es.Riam.Gnoss.Logica.ParametroAplicacion;
@@ -29,14 +29,14 @@ using NetVips;
 namespace Es.Riam.Gnoss.ProcesadoTareas
 {
     /// <summary>
-    /// Clase para gestionar im·genes.
+    /// Clase para gestionar im√°genes.
     /// </summary>
     public class ControladorImagenes : ControladorServicioGnoss, IDisposable
     {
         #region Miembros
 
         /// <summary>
-        /// URL del servicio de im·genes.
+        /// URL del servicio de im√°genes.
         /// </summary>
         private string mURLServicioImagenes;
 
@@ -51,7 +51,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         private string mFileName;
 
         /// <summary>
-        /// Servicio de Im·genes.
+        /// Servicio de Im√°genes.
         /// </summary>
         private ServicioImagenes mServicioImagenes;
 
@@ -61,7 +61,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         private bool mCapturaRealizada;
 
         /// <summary>
-        /// Tiempo en milisegundos que se esperar· a que se realice una captura de una web.
+        /// Tiempo en milisegundos que se esperar√° a que se realice una captura de una web.
         /// </summary>
         private int mTiempoCapturaURL = 60000;
 
@@ -86,13 +86,13 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         public int ThumbWidthImg;
 
         /// <summary>
-        /// M·ximo tamanio para las mini-im·genes generadas.
+        /// M√°ximo tamanio para las mini-im√°genes generadas.
         /// </summary>
         public int MAX_SIZE_IMG;
         private ILogger mlogger;
         private ILoggerFactory mLoggerFactory;
 
-        #region Miembros est·ticos
+        #region Miembros est√°ticos
 
         /// <summary>
         /// Ancho para la imagen capturada de la web.
@@ -105,7 +105,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         public static int HeightImg = 768;
 
         /// <summary>
-        /// Timeout de la p·gina en segundos
+        /// Timeout de la p√°gina en segundos
         /// </summary>
         public static int Timeout = 25;
 
@@ -121,9 +121,9 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         #region Constructor
 
         /// <summary>
-        /// Constructor p˙blico.
+        /// Constructor p√∫blico.
         /// </summary>
-        /// <param name="pURLServicioImagenes">URL del servicio de im·genes</param>
+        /// <param name="pURLServicioImagenes">URL del servicio de im√°genes</param>
         /// <param name="pTiempoCapturaURL">Tiempo de espera para la captura de la web (en segundos)</param>
         /// <param name="pAnchoCap">Ancho para las capturas</param>
         /// <param name="pAltoCap">Alto para las capturas</param>
@@ -137,9 +137,9 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         }
 
         /// <summary>
-        /// Constructor p˙blico.
+        /// Constructor p√∫blico.
         /// </summary>
-        /// <param name="pURLServicioImagenes">URL del servicio de im·genes</param>
+        /// <param name="pURLServicioImagenes">URL del servicio de im√°genes</param>
         /// <param name="pAnchoCap">Ancho para las capturas</param>
         /// <param name="pAltoCap">Alto para las capturas</param>
         public ControladorImagenes(string pFicheroConfiguracionBD, int pAnchoCap, int pAltoCap, IServiceScopeFactory scopedFactory, ConfigService configService, ILogger<ControladorImagenes> logger, ILoggerFactory loggerFactory)
@@ -153,21 +153,21 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         }
         #endregion
 
-        #region MÈtodos
+        #region M√©todos
 
         #region Calculo imagenes miniatura
 
         /// <summary>
-        /// Obtiene la im·gen en miniatura de un documento de tipo im·gen.
+        /// Obtiene la im√°gen en miniatura de un documento de tipo im√°gen.
         /// </summary>
         /// <param name="pDocumentoID">Identificador del documento</param>
         /// <param name="pPersonaID">Si el documento es de persona: Identificador de la persona a la que pertenece el documento; 
         /// sino Guid.Empty</param>
-        /// <param name="pOrganizacionID">Si el documento es de organizaciÛn: Identificador de la organizaciÛn a la que pertenece
+        /// <param name="pOrganizacionID">Si el documento es de organizaci√≥n: Identificador de la organizaci√≥n a la que pertenece
         /// el documento; sino Guid.Empty</param>
         public bool ObtenerImagenMiniaturaDocumento(Guid pDocumentoID, Guid pPersonaID, Guid pOrganizacionID, string pExtension, LoggingService pLoggingService)
         {
-            //Inicializo el servicio de im·genes:
+            //Inicializo el servicio de im√°genes:
             mServicioImagenes = new ServicioImagenes(pLoggingService, mConfigService, mLoggerFactory.CreateLogger<ServicioImagenes>(), mLoggerFactory);
             mServicioImagenes.Url = mURLServicioImagenes;
 
@@ -178,7 +178,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
                 nombreImagen = Path.Combine(UtilArchivos.DirectorioDocumento(pDocumentoID), nombreImagen);
             }
 
-            //Traigo la im·gen del documento:
+            //Traigo la im√°gen del documento:
             byte[] buffer = mServicioImagenes.ObtenerImagenDocumento(nombreImagen, pExtension, pPersonaID, pOrganizacionID);
 
             bool subida = false;
@@ -190,7 +190,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
                 using Image imagenGrande = Image.NewFromBuffer(buffer);
                 //System.Drawing.Image imagenGrande = System.Drawing.Image.FromStream(streamImagen);
 
-                //Extraigo el tamanio actual de la imagen para cacular el que deber· tener la im·gen reducida:
+                //Extraigo el tamanio actual de la imagen para cacular el que deber√° tener la im√°gen reducida:
                 int ancho = imagenGrande.Width;
                 int alto = imagenGrande.Height;
 
@@ -246,11 +246,11 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
 
         #endregion
 
-        #region Calculo im·genes directamente
+        #region Calculo im√°genes directamente
 
         public bool ObtenerImagenDesdeURLAImagen(Guid pDocumentoID, string pURL, LoggingService pLoggingService)
         {
-            //Inicializo el servicio de im·genes:
+            //Inicializo el servicio de im√°genes:
             mServicioImagenes = new ServicioImagenes(pLoggingService, mConfigService, mLoggerFactory.CreateLogger<ServicioImagenes>(), mLoggerFactory);
             mServicioImagenes.Url = mURLServicioImagenes;
 
@@ -267,7 +267,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
                     using Image img = Image.NewFromBuffer(bytesImagen);
 
 
-                    //Extraigo el tamanio actual de la imagen para cacular el que deber· tener la im·gen reducida:
+                    //Extraigo el tamanio actual de la imagen para cacular el que deber√° tener la im√°gen reducida:
                     int ancho = img.Width;
                     int alto = img.Height;
 
@@ -300,7 +300,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
             }
             catch (Exception ex)
             {
-                pLoggingService.GuardarLog("ERROR:  ExcepciÛn: " + ex.ToString() + "\n\n\tTraza: " + ex.StackTrace,mlogger);
+                pLoggingService.GuardarLog("ERROR:  Excepci√≥n: " + ex.ToString() + "\n\n\tTraza: " + ex.StackTrace,mlogger);
             }
 
             return mCapturaRealizada;
@@ -335,11 +335,11 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
                     mServicioImagenes.AgregarImagenADirectorio(img.JpegsaveBuffer(q: 85), pNuevaRutaDestino, pFileName, ".jpg");
 
 
-                    //Extraigo el tamanio actual de la imagen para cacular el que deber· tener la im·gen reducida:
+                    //Extraigo el tamanio actual de la imagen para cacular el que deber√° tener la im√°gen reducida:
                     int ancho = img.Width;
                     int alto = img.Height;
 
-                    // Generar variante por cada tamaÒo solicitado
+                    // Generar variante por cada tama√±o solicitado
 
                     foreach (int anchoImagenesInt in pTamaniosImagenesInt)
                     {
@@ -358,7 +358,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
                         }
                         else
                         {
-                            // Imagen m·s pequeÒa que el tamaÒo solicitado: guardar original
+                            // Imagen m√°s peque√±a que el tama√±o solicitado: guardar original
                             bufferVariante = img.JpegsaveBuffer(q: 85);
                         }
 
@@ -374,7 +374,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
             }
             catch (Exception ex)
             {
-                pLoggingService.GuardarLog("ERROR:  ExcepciÛn: " + ex.ToString() + "\n\n\tTraza: " + ex.StackTrace, mlogger);
+                pLoggingService.GuardarLog("ERROR:  Excepci√≥n: " + ex.ToString() + "\n\n\tTraza: " + ex.StackTrace, mlogger);
             }
 
             return mCapturaRealizada;
@@ -382,10 +382,10 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
 
         #endregion
 
-        #region Calculo im·genes desde una descripciÛn
+        #region Calculo im√°genes desde una descripci√≥n
         public bool ObtenerImagenDesdeDescripcion(Guid pDocumentoID, string pDescripcion, string pUrlIntraGnoss, LoggingService pLoggingService, ConfigService pConfigService, EntityContext pEntityContext)
         {
-            //Inicializo el servicio de im·genes:
+            //Inicializo el servicio de im√°genes:
             mServicioImagenes = new ServicioImagenes(pLoggingService, mConfigService, mLoggerFactory.CreateLogger<ServicioImagenes>(), mLoggerFactory);
             mServicioImagenes.Url = mURLServicioImagenes;
 
@@ -529,7 +529,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
                                 //Reduzco la imagen:
                                 //img = img.GetThumbnailImage(nuevoAncho, nuevoAlto, null, IntPtr.Zero);
 
-                                //ReducciÛn de la imagen sin perder calidad. 
+                                //Reducci√≥n de la imagen sin perder calidad. 
                                 //GetThumbnailImage pierde calidad a partir de tamanios como 300x300 (http://stackoverflow.com/questions/7209891/image-getthumbnailimage-method-and-quality)
                                 using Image imgReducida = UtilImages.AjustarImagen(img, nuevoAncho, nuevoAlto);
                                 buffer = imgReducida.JpegsaveBuffer(q: 85);
@@ -559,9 +559,9 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         #endregion
 
         // <summary>
-        /// MÈtodo privado para la obtenciÛn de la url de la imagen de los vÌdeos de VIMEO
+        /// M√©todo privado para la obtenci√≥n de la url de la imagen de los v√≠deos de VIMEO
         /// </summary>
-        /// <param name="pUrlVideo">Url del vÌdeo</param>
+        /// <param name="pUrlVideo">Url del v√≠deo</param>
         /// <returns>Url de la imagen</returns>
         private string ObtenerUrlImagenVimeo(string pUrlVideo, int pIdVideo, EntityContext pEntityContext, ConfigService pConfigService, LoggingService pLoggingService)
         {
@@ -590,9 +590,9 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         }
 
         /// <summary>
-        /// MÈtodo privado para la obtenciÛn de la url de la imagen de los vÌdeos de Youtube
+        /// M√©todo privado para la obtenci√≥n de la url de la imagen de los v√≠deos de Youtube
         /// </summary>
-        /// <param name="pUrlVideo">Url del vÌdeo</param>
+        /// <param name="pUrlVideo">Url del v√≠deo</param>
         /// <returns>Url de la imagen</returns>
         private string ObtenerUrlImagenYoutube(string pUrlVideo)
         {
@@ -643,7 +643,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         {
             using Image imagenOriginal = Image.NewFromBuffer(pBytesImagen);
 
-            // Redimensionar por el lado mayor manteniendo proporciÛn
+            // Redimensionar por el lado mayor manteniendo proporci√≥n
             double scale = imagenOriginal.Width >= imagenOriginal.Height
                 ? (double)pTamanio / imagenOriginal.Width
                 : (double)pTamanio / imagenOriginal.Height;
@@ -665,7 +665,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         #region Propiedades
 
         /// <summary>
-        /// Indica si el recurso tiene imagen en la descripciÛn
+        /// Indica si el recurso tiene imagen en la descripci√≥n
         /// </summary>
         public bool TieneImagenEnDescripcion { get; set; }
 
@@ -674,7 +674,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         #region Dispose
 
         /// <summary>
-        /// Determina si est· disposed
+        /// Determina si est√° disposed
         /// </summary>
         private bool disposed = false;
 
@@ -701,7 +701,7 @@ namespace Es.Riam.Gnoss.ProcesadoTareas
         /// <summary>
         /// Libera los recursos
         /// </summary>
-        /// <param name="disposing">Determina si se est· llamando desde el Dispose()</param>
+        /// <param name="disposing">Determina si se est√° llamando desde el Dispose()</param>
         protected void Dispose(bool disposing)
         {
             if (!disposed)
