@@ -17,116 +17,117 @@ using Es.Riam.Gnoss.Elementos.Tesauro;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 
-namespace Gnoss.BackgroundTask.ThumbnailGenerator
+namespace Gnoss.BackgroundTask.ThumbnailGenerator;
+
+internal class ControladorMiniaturaCategoria : ControladorServicioGnoss
 {
-	internal class ControladorMiniaturaCategoria : ControladorServicioGnoss
-	{
-        private readonly ILogger mlogger;
-        private readonly ILoggerFactory mLoggerFactory;
-        private RabbitMQClient mRabbitMQClient;
-        public ControladorMiniaturaCategoria(IServiceScopeFactory serviceScope, ConfigService configService, ILogger<ControladorMiniaturaCategoria> logger, ILoggerFactory loggerFactory)
-			: base(serviceScope, configService,logger,loggerFactory)
-		{
-            mlogger = logger;
-            mLoggerFactory = loggerFactory;
-        }
-        public override void RealizarMantenimiento(EntityContext entityContext, EntityContextBASE entityContextBASE, UtilidadesVirtuoso utilidadesVirtuoso, LoggingService loggingService, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication)
+    private readonly ILogger mlogger;
+    private readonly ILoggerFactory mLoggerFactory;
+    private RabbitMQClient mRabbitMQClient;
+
+    public ControladorMiniaturaCategoria(IServiceScopeFactory serviceScope, ConfigService configService, ILogger<ControladorMiniaturaCategoria> logger, ILoggerFactory loggerFactory)
+        : base(serviceScope, configService, logger, loggerFactory)
+    {
+        mlogger = logger;
+        mLoggerFactory = loggerFactory;
+    }
+
+    public override void RealizarMantenimiento(EntityContext entityContext, EntityContextBASE entityContextBASE, UtilidadesVirtuoso utilidadesVirtuoso, LoggingService loggingService, RedisCacheWrapper redisCacheWrapper, GnossCache gnossCache, IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication)
+    {
+        #region Establezco el dominio de la cache
+
+        mDominio = GestorParametroAplicacionDS.ParametroAplicacion.Find(parametroApp => parametroApp.Parametro.Equals("UrlIntragnoss")).Valor;
+        mDominio = mDominio.Replace("http://", "").Replace("www.", "");
+
+        if (mDominio[mDominio.Length - 1] == '/')
         {
-            #region Establezco el dominio de la cache
-
-            mDominio = GestorParametroAplicacionDS.ParametroAplicacion.Find(parametroApp => parametroApp.Parametro.Equals("UrlIntragnoss")).Valor;
-            mDominio = mDominio.Replace("http://", "").Replace("www.", "");
-
-            if (mDominio[mDominio.Length - 1] == '/')
-            {
-                mDominio = mDominio.Substring(0, mDominio.Length - 1);
-            }
-            #endregion
-
-            RealizarMantenimientoRabbitMQ(loggingService);
+            mDominio = mDominio.Substring(0, mDominio.Length - 1);
         }
+        #endregion
 
-        public void RealizarMantenimientoRabbitMQ(LoggingService loggingService, bool reintentar = true)
-		{
-			if (mConfigService.ExistRabbitConnection(RabbitMQClient.BD_SERVICIOS_WIN))
-			{
-				RabbitMQClient.ReceivedDelegate funcionProcesarItem = new RabbitMQClient.ReceivedDelegate(ProcesarItem);
-				RabbitMQClient.ShutDownDelegate funcionShutDown = new RabbitMQClient.ShutDownDelegate(OnShutDown);
-				mRabbitMQClient?.Dispose();
-				mRabbitMQClient = new RabbitMQClient(RabbitMQClient.BD_SERVICIOS_WIN, "ColaMiniaturaCategoria", loggingService, mConfigService, mLoggerFactory.CreateLogger<RabbitMQClient>(), mLoggerFactory, "", "ColaMiniaturaCategoria");
+        RealizarMantenimientoRabbitMQ(loggingService);
+    }
 
-				try
-				{
-					mRabbitMQClient.ObtenerElementosDeCola(funcionProcesarItem, funcionShutDown);
-					mReiniciarLecturaRabbit = false;
-				}
-				catch (Exception ex)
-				{
-					mReiniciarLecturaRabbit = true;
-					loggingService.GuardarLogError(ex,mlogger);
-				}
-			}
-		}
+    public void RealizarMantenimientoRabbitMQ(LoggingService loggingService, bool reintentar = true)
+    {
+        if (mConfigService.ExistRabbitConnection(RabbitMQClient.BD_SERVICIOS_WIN))
+        {
+            RabbitMQClient.ReceivedDelegate funcionProcesarItem = new RabbitMQClient.ReceivedDelegate(ProcesarItem);
+            RabbitMQClient.ShutDownDelegate funcionShutDown = new RabbitMQClient.ShutDownDelegate(OnShutDown);
+            mRabbitMQClient?.Dispose();
+            mRabbitMQClient = new RabbitMQClient(RabbitMQClient.BD_SERVICIOS_WIN, "ColaMiniaturaCategoria", loggingService, mConfigService, mLoggerFactory.CreateLogger<RabbitMQClient>(), mLoggerFactory, "", "ColaMiniaturaCategoria");
 
-		private bool ProcesarItem(string pFila)
-		{
-			using (var scope = ScopedFactory.CreateScope())
-			{
-				EntityContext entityContext = scope.ServiceProvider.GetRequiredService<EntityContext>();
-				LoggingService loggingService = scope.ServiceProvider.GetRequiredService<LoggingService>();
-				RedisCacheWrapper redisCacheWrapper = scope.ServiceProvider.GetRequiredService<RedisCacheWrapper>();
-				ConfigService configService = scope.ServiceProvider.GetRequiredService<ConfigService>();
-				IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication = scope.ServiceProvider.GetRequiredService<IServicesUtilVirtuosoAndReplication>();
-				ComprobarTraza("ThumbnailGenerator", entityContext, loggingService, redisCacheWrapper, configService, servicesUtilVirtuosoAndReplication);
-				try
-				{
-					ComprobarCancelacionHilo();
-					ComprobarCancelacionHilo();
-
-					System.Diagnostics.Debug.WriteLine($"ProcesarItem, {pFila}!");
-
-					if (!string.IsNullOrEmpty(pFila))
-					{
-						ColaImagenCategoria elementoColaImagenCategoria = JsonSerializer.Deserialize<ColaImagenCategoria>(pFila);
-						ProcesarFilaColaImagenCategoria(elementoColaImagenCategoria, entityContext, loggingService, configService);
-
-						ControladorConexiones.CerrarConexiones(false);
-					} 
-					return true;
-				}
-				catch (Exception ex)
-				{
-					loggingService.GuardarLog(ex.Message, mlogger);
-					return true;
-				}
-				finally
-				{
-					GuardarTraza(loggingService);
-				}
-			}
-		}
-
-		private void ProcesarFilaColaImagenCategoria(ColaImagenCategoria pElementoColaImagenCategoria, EntityContext pEntityContext, LoggingService pLoggingService, ConfigService pConfigService)
-		{
-			try
-			{
-                ControladorImagenes controladorImagenes = new ControladorImagenes(pConfigService.ObtenerUrlServicioInterno(), pConfigService.ObtenerTiempocapturaurl(), null, 2400, 2400, ScopedFactory, mConfigService, mLoggerFactory.CreateLogger<ControladorImagenes>(), mLoggerFactory);
-                controladorImagenes.GenerarImagenesCategoria(pElementoColaImagenCategoria, pLoggingService);
-
-				DataWrapperTesauro dwTesauro = new DataWrapperTesauro();
-                GestionTesauro gestionTesauro = new GestionTesauro(dwTesauro, pLoggingService, pEntityContext, mLoggerFactory.CreateLogger<GestionTesauro>(), mLoggerFactory);
-				gestionTesauro.IncrementarVersionFoto(pElementoColaImagenCategoria.CategoriaID);
+            try
+            {
+                mRabbitMQClient.ObtenerElementosDeCola(funcionProcesarItem, funcionShutDown);
+                mReiniciarLecturaRabbit = false;
             }
             catch (Exception ex)
-			{
-				pLoggingService.GuardarLogError(ex, $"Error al procesar la imagen de la Categoria: {pElementoColaImagenCategoria.CategoriaID}",mlogger);
-			}
-            
+            {
+                mReiniciarLecturaRabbit = true;
+                loggingService.GuardarLogError(ex, mlogger);
+            }
+        }
+    }
+
+    private bool ProcesarItem(string pFila)
+    {
+        using (var scope = ScopedFactory.CreateScope())
+        {
+            EntityContext entityContext = scope.ServiceProvider.GetRequiredService<EntityContext>();
+            LoggingService loggingService = scope.ServiceProvider.GetRequiredService<LoggingService>();
+            RedisCacheWrapper redisCacheWrapper = scope.ServiceProvider.GetRequiredService<RedisCacheWrapper>();
+            ConfigService configService = scope.ServiceProvider.GetRequiredService<ConfigService>();
+            IServicesUtilVirtuosoAndReplication servicesUtilVirtuosoAndReplication = scope.ServiceProvider.GetRequiredService<IServicesUtilVirtuosoAndReplication>();
+            ComprobarTraza("ThumbnailGenerator", entityContext, loggingService, redisCacheWrapper, configService, servicesUtilVirtuosoAndReplication);
+            try
+            {
+                ComprobarCancelacionHilo();
+                ComprobarCancelacionHilo();
+
+                System.Diagnostics.Debug.WriteLine($"ProcesarItem, {pFila}!");
+
+                if (!string.IsNullOrEmpty(pFila))
+                {
+                    ColaImagenCategoria elementoColaImagenCategoria = JsonSerializer.Deserialize<ColaImagenCategoria>(pFila);
+                    ProcesarFilaColaImagenCategoria(elementoColaImagenCategoria, entityContext, loggingService, configService);
+
+                    ControladorConexiones.CerrarConexiones(false);
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                loggingService.GuardarLog(ex.Message, mlogger);
+                return true;
+            }
+            finally
+            {
+                GuardarTraza(loggingService);
+            }
+        }
+    }
+
+    private void ProcesarFilaColaImagenCategoria(ColaImagenCategoria pElementoColaImagenCategoria, EntityContext pEntityContext, LoggingService pLoggingService, ConfigService pConfigService)
+    {
+        try
+        {
+            ControladorImagenes controladorImagenes = new ControladorImagenes(pConfigService.ObtenerUrlServicioInterno(), pConfigService.ObtenerTiempocapturaurl(), null, 2400, 2400, ScopedFactory, mConfigService, mLoggerFactory.CreateLogger<ControladorImagenes>(), mLoggerFactory);
+            controladorImagenes.GenerarImagenesCategoria(pElementoColaImagenCategoria, pLoggingService);
+
+            DataWrapperTesauro dwTesauro = new DataWrapperTesauro();
+            GestionTesauro gestionTesauro = new GestionTesauro(dwTesauro, pLoggingService, pEntityContext, mLoggerFactory.CreateLogger<GestionTesauro>(), mLoggerFactory);
+            gestionTesauro.IncrementarVersionFoto(pElementoColaImagenCategoria.CategoriaID);
+        }
+        catch (Exception ex)
+        {
+            pLoggingService.GuardarLogError(ex, $"Error al procesar la imagen de la Categoria: {pElementoColaImagenCategoria.CategoriaID}", mlogger);
         }
 
-		protected override ControladorServicioGnoss ClonarControlador()
-		{
-			return new ControladorMiniaturaCategoria(ScopedFactory, mConfigService, mLoggerFactory.CreateLogger<ControladorMiniaturaCategoria>(), mLoggerFactory);
-		}
-	}
+    }
+
+    protected override ControladorServicioGnoss ClonarControlador()
+    {
+        return new ControladorMiniaturaCategoria(ScopedFactory, mConfigService, mLoggerFactory.CreateLogger<ControladorMiniaturaCategoria>(), mLoggerFactory);
+    }
 }
